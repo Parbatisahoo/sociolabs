@@ -1,0 +1,344 @@
+'use client';
+import { useEffect, useState } from 'react';
+
+const BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')
+  .replace(/\/$/, '')
+  .replace(/\/api$/, '');
+
+const EMPTY = {
+  title: '', slug: '', types: ['blog'], category: 'SEO', excerpt: '',
+  content: '', image: '', metaTitle: '', metaDescription: '', status: 'draft',
+};
+
+const MENU = [
+  ['dashboard', 'Dashboard'],
+  ['posts', 'All Posts'],
+  ['new', 'Add New Post'],
+  ['leads', 'Leads'],
+];
+
+const input = 'w-full rounded border border-gray-300 bg-white p-2 text-sm';
+const button = 'rounded bg-brand-600 px-4 py-2 text-sm font-semibold text-white';
+const box = 'rounded border border-gray-200 bg-white p-4';
+
+const slugify = (text) =>
+  text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const date = (value) => (value ? new Date(value).toLocaleDateString('en-IN') : '-');
+
+function Table({ heads, children }) {
+  return (
+    <div className="overflow-x-auto rounded border border-gray-200 bg-white">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b">
+            {heads.map((h) => <th key={h} className="p-3">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export default function Admin() {
+  const [token, setToken] = useState('');
+  const [view, setView] = useState('dashboard');
+  const [filter, setFilter] = useState('all');
+  const [leads, setLeads] = useState([]);
+  const [posts, setPosts] = useState([]);
+  const [form, setForm] = useState(EMPTY);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    setToken(sessionStorage.getItem('adminToken') || '');
+  }, []);
+
+  useEffect(() => {
+    if (token) load();
+  }, [token]);
+
+  async function api(path, method = 'GET', body) {
+    const res = await fetch(`${BASE}/api/admin${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && path !== '/login') logout();
+    if (!res.ok) {
+      const detail = data.errors?.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ');
+      throw new Error(detail || data.message || `Request failed (${res.status})`);
+    }
+    return data;
+  }
+
+  async function run(task) {
+    setError('');
+    setNotice('');
+    try {
+      await task();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function fetchAll() {
+    setLeads((await api('/leads')).leads);
+    setPosts((await api('/posts')).posts);
+  }
+
+  function load() {
+    return run(fetchAll);
+  }
+
+  function logout() {
+    sessionStorage.removeItem('adminToken');
+    setToken('');
+  }
+
+  function open(next) {
+    setError('');
+    setNotice('');
+    if (next === 'new') setForm(EMPTY);
+    setView(next);
+  }
+
+  function edit(post) {
+    open('edit');
+    setForm({ ...EMPTY, ...post });
+  }
+
+  function login(e) {
+    e.preventDefault();
+    const values = Object.fromEntries(new FormData(e.target));
+    run(async () => {
+      const data = await api('/login', 'POST', values);
+      sessionStorage.setItem('adminToken', data.token);
+      setToken(data.token);
+    });
+  }
+
+  function save(e) {
+    e.preventDefault();
+    run(async () => {
+      const { _id, createdAt, updatedAt, publishedAt, __v, ...data } = form;
+      await api(_id ? `/posts/${_id}` : '/posts', _id ? 'PUT' : 'POST', data);
+      await fetchAll();
+      setView('posts');
+      setNotice('Post saved.');
+    });
+  }
+
+  function remove(post) {
+    if (!confirm(`Delete "${post.title}"?`)) return;
+    run(async () => {
+      await api(`/posts/${post._id}`, 'DELETE');
+      await fetchAll();
+      setNotice('Post deleted.');
+    });
+  }
+
+  function setStatus(lead, status) {
+    run(async () => {
+      await api(`/leads/${lead._id}`, 'PATCH', { status });
+      await fetchAll();
+    });
+  }
+
+  const change = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+
+  // While writing a new post, fill the slug from the title
+  const changeTitle = (title) =>
+    setForm((f) => ({
+      ...f,
+      title,
+      slug: !f._id && f.slug === slugify(f.title) ? slugify(title) : f.slug,
+    }));
+
+  if (!token) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
+        <form onSubmit={login} className="w-full max-w-sm space-y-4 rounded border bg-white p-8 shadow">
+          <h1 className="text-center text-2xl font-extrabold">SocioLabs Admin</h1>
+          <label className="block text-sm font-semibold">
+            Email
+            <input name="email" type="email" required className={input} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Password
+            <input name="password" type="password" required className={input} />
+          </label>
+          <button className={`${button} w-full`}>Log In</button>
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          <a href="/" className="block text-center text-sm text-gray-500 underline">Back to website</a>
+        </form>
+      </div>
+    );
+  }
+
+  const newLeads = leads.filter((l) => l.status === 'new').length;
+  const shown = posts.filter((p) => filter === 'all' || p.status === filter);
+  const title = { dashboard: 'Dashboard', posts: 'Posts', new: 'Add New Post', edit: 'Edit Post', leads: 'Leads' }[view];
+
+  return (
+    <div className="min-h-screen bg-gray-100 md:flex">
+      <aside className="bg-gray-900 text-gray-200 md:min-h-screen md:w-56 md:shrink-0">
+        <p className="px-4 py-4 text-lg font-extrabold text-white">SocioLabs</p>
+        <nav className="flex flex-wrap md:flex-col">
+          {MENU.map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => { open(key); if (key !== 'new') load(); }}
+              className={`px-4 py-3 text-left text-sm ${view === key ? 'bg-brand-600 text-white' : 'hover:bg-gray-800'}`}
+            >
+              {label}
+              {key === 'leads' && newLeads > 0 && (
+                <span className="ml-2 rounded-full bg-red-600 px-2 text-xs text-white">{newLeads}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="flex justify-end gap-4 border-b bg-white px-6 py-3 text-sm">
+          <a href="/" target="_blank" className="underline">Visit site</a>
+          <button onClick={logout} className="underline">Log out</button>
+        </header>
+
+        <main className="space-y-4 p-6">
+          <h1 className="text-2xl font-bold">{title}</h1>
+          {error && <p className="border-l-4 border-red-600 bg-white p-3 text-sm">{error}</p>}
+          {notice && <p className="border-l-4 border-green-600 bg-white p-3 text-sm">{notice}</p>}
+
+          {view === 'dashboard' && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              {[
+                ['Total posts', posts.length, 'posts'],
+                ['Total leads', leads.length, 'leads'],
+                ['New leads', newLeads, 'leads'],
+              ].map(([label, count, target]) => (
+                <button key={label} onClick={() => open(target)} className={`${box} text-left`}>
+                  <p className="text-sm text-gray-500">{label}</p>
+                  <p className="text-3xl font-extrabold">{count}</p>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {view === 'posts' && (
+            <>
+              <div className="flex flex-wrap items-center gap-4 text-sm">
+                {['all', 'published', 'draft'].map((f) => (
+                  <button key={f} onClick={() => setFilter(f)} className={`capitalize ${filter === f ? 'font-bold' : 'underline'}`}>
+                    {f} ({f === 'all' ? posts.length : posts.filter((p) => p.status === f).length})
+                  </button>
+                ))}
+                <button onClick={() => open('new')} className={`${button} ml-auto`}>Add New</button>
+              </div>
+              <Table heads={['Title', 'Type', 'Category', 'Status', 'Date', 'Actions']}>
+                {shown.map((p) => (
+                  <tr key={p._id} className="border-b align-top">
+                    <td className="p-3">
+                      <button onClick={() => edit(p)} className="text-left font-semibold text-brand-700">{p.title}</button>
+                      <p className="text-xs text-gray-500">/{p.slug}</p>
+                    </td>
+                    <td className="p-3">{p.types?.join(', ')}</td>
+                    <td className="p-3">{p.category}</td>
+                    <td className="p-3 capitalize">{p.status}</td>
+                    <td className="p-3">{date(p.publishedAt)}</td>
+                    <td className="p-3">
+                      <button onClick={() => edit(p)} className="mr-3 underline">Edit</button>
+                      <button onClick={() => remove(p)} className="text-red-600 underline">Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+            </>
+          )}
+
+          {(view === 'new' || view === 'edit') && (
+            <form onSubmit={save} className="grid gap-4 lg:grid-cols-[1fr_280px]">
+              <div className="space-y-4">
+                <input placeholder="Add title" required className={`${input} text-lg`} value={form.title} onChange={(e) => changeTitle(e.target.value)} />
+                <label className="block text-sm font-semibold">
+                  Slug (small letters, numbers, hyphens)
+                  <input required className={input} value={form.slug} onChange={(e) => change('slug', e.target.value)} />
+                </label>
+                <label className="block text-sm font-semibold">
+                  Content (HTML)
+                  <textarea rows={16} className={input} value={form.content} onChange={(e) => change('content', e.target.value)} />
+                </label>
+                <div className={`${box} space-y-3`}>
+                  {[['excerpt', 'Short summary'], ['metaTitle', 'SEO title'], ['metaDescription', 'SEO description']].map(([key, label]) => (
+                    <label key={key} className="block text-sm font-semibold">
+                      {label}
+                      <input className={input} value={form[key] || ''} onChange={(e) => change(key, e.target.value)} />
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className={`${box} space-y-3`}>
+                  <p className="font-bold">Publish</p>
+                  <select className={input} value={form.status} onChange={(e) => change('status', e.target.value)}>
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                  </select>
+                  <button className={button}>Save</button>
+                  <button type="button" onClick={() => open('posts')} className="ml-3 text-sm underline">Cancel</button>
+                </div>
+                <div className={`${box} space-y-2 text-sm`}>
+                  <p className="font-bold">Type</p>
+                  {['blog', 'case-study'].map((type) => (
+                    <label key={type} className="block">
+                      <input
+                        type="checkbox"
+                        checked={form.types.includes(type)}
+                        onChange={(e) => change('types', e.target.checked
+                          ? [...form.types, type]
+                          : form.types.filter((t) => t !== type))}
+                      />{' '}
+                      {type}
+                    </label>
+                  ))}
+                </div>
+                {[['category', 'Category'], ['image', 'Featured image (path or link)']].map(([key, label]) => (
+                  <label key={key} className={`${box} block text-sm font-bold`}>
+                    {label}
+                    <input className={`${input} mt-2 font-normal`} value={form[key] || ''} onChange={(e) => change(key, e.target.value)} />
+                  </label>
+                ))}
+              </div>
+            </form>
+          )}
+
+          {view === 'leads' && (
+            <Table heads={['Date', 'Name', 'Phone', 'Email', 'Service', 'Message', 'Status']}>
+              {leads.map((l) => (
+                <tr key={l._id} className="border-b align-top">
+                  <td className="p-3">{date(l.createdAt)}</td>
+                  <td className="p-3 font-semibold">{l.name}</td>
+                  <td className="p-3">{l.phone}</td>
+                  <td className="p-3">{l.email}</td>
+                  <td className="p-3">{l.service}</td>
+                  <td className="p-3">{l.message}</td>
+                  <td className="p-3">
+                    <select value={l.status} onChange={(e) => setStatus(l, e.target.value)} className="rounded border p-1">
+                      <option value="new">New</option>
+                      <option value="contacted">Contacted</option>
+                      <option value="closed">Closed</option>
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+/* ================= SOCIO LABS BRAND PALETTE =================
+   #2B154D deep purple  -> hero, dark sections, headings, footer
+   #7A59B0 mid purple   -> buttons, links, accents
+   #F2EDFB light lavender -> soft section backgrounds, tints
+   #FFFFFF white        -> page background, cards
+=============================================================== */
+@theme {
+  --color-ink: #2B154D;
+
+  --color-brand-50: #F2EDFB;
+  --color-brand-100: #E7DEF7;
+  --color-brand-200: #D3C5EE;
+  --color-brand-300: #BBA5E2;
+  --color-brand-400: #9D80CE;
+  --color-brand-500: #8A68BD;
+  --color-brand-600: #7A59B0;
+  --color-brand-700: #5F4390;
+  --color-brand-800: #44296E;
+  --color-brand-900: #2B154D;
+
+  /* greys tinted purple, so text and borders match the brand */
+  --color-gray-50: #F2EDFB;
+  --color-gray-100: #EAE2F7;
+  --color-gray-200: #D9CDEE;
+  --color-gray-300: #C2B1E0;
+  --color-gray-400: #9A8CB3;
+  --color-gray-500: #766A8C;
+  --color-gray-600: #5A4E72;
+  --color-gray-700: #443859;
+  --color-gray-800: #33204F;
+  --color-gray-900: #2B154D;
+
+  /* accent shades used by the gradients, kept inside the brand palette */
+  --color-fuchsia-400: #CDB8F0;
+  --color-fuchsia-500: #A98BDA;
+  --color-fuchsia-600: #3F2470;
+  --color-emerald-400: #D3C5EE;
+}
+
+/* Tailwind v4 draws borders in the text colour by default; use a soft lavender instead */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-brand-200);
+  }
+}
+
+:root {
+  --swiper-theme-color: #7A59B0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #ffffff;
+  color: #2B154D;
+}
+
+::selection {
+  background: #D3C5EE;
+  color: #2B154D;
+}
+
+/* faint grid behind the hero */
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.float-slow { animation: float 6s ease-in-out infinite; }
+.float-slower { animation: float 8s ease-in-out infinite reverse; }
+
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.marquee-track { animation: marquee 35s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .float-slow, .float-slower, .marquee-track { animation: none; }
+}
+@keyframes marquee-rev {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+.marquee-left { animation: marquee 40s linear infinite; }
+.marquee-right { animation: marquee-rev 40s linear infinite; }
+.marquee-pause:hover .marquee-left,
+.marquee-pause:hover .marquee-right { animation-play-state: paused; }
+
+.fade-edges {
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-left, .marquee-right { animation: none; }
+}
