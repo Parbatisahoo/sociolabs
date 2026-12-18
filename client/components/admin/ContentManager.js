@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import SeoPanel from '@/components/admin/SeoPanel';
+import ImageField from '@/components/admin/ImageField';
 import { useAdmin } from '@/components/admin/AdminShell';
+import { uploadImage } from '@/lib/uploadImage';
 
 const TITLES = { service: 'Services', blog: 'Blog posts', 'case-study': 'Case studies' };
 const NEW_LABEL = { service: 'Add new service page', blog: 'Add new post', 'case-study': 'Add new case study' };
@@ -38,7 +40,9 @@ export default function ContentManager({ type }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
   const contentRef = useRef(null);
+  const fileRef = useRef(null);
 
   useEffect(() => {
     run(load);
@@ -136,6 +140,24 @@ export default function ContentManager({ type }) {
     change(() => `<img src="${esc(src)}" alt="${esc(alt)}" />`);
   };
 
+  // upload a picture from the computer and insert it where the cursor is
+  async function insertUpload(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    setError('');
+    try {
+      const { url } = await uploadImage(file, api);
+      const alt = prompt('Alt text (describe the image for SEO and accessibility)') || '';
+      change(() => `<img src="${esc(url)}" alt="${esc(alt)}" />`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
   const banners = (
     <>
       {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -216,17 +238,25 @@ export default function ContentManager({ type }) {
           <div className="rounded-2xl border bg-white p-4">
             <div className="mb-2 flex flex-wrap gap-2">
               {[['H2', tag('h2')], ['H3', tag('h3')], ['P', tag('p')], ['Bold', tag('strong')],
-                ['Italic', tag('em')], ['List', list], ['Link', link], ['Image', image]].map(([label, fn]) => (
-                <button key={label} type="button" onClick={fn}
-                        className="rounded border px-3 py-1 text-xs hover:bg-brand-50">
+                ['Italic', tag('em')], ['List', list], ['Link', link], ['Image link', image],
+                [uploading ? 'Uploading…' : 'Upload image', () => fileRef.current?.click()]].map(([label, fn]) => (
+                <button key={label} type="button" onClick={fn} disabled={uploading}
+                        className="rounded border px-3 py-1 text-xs hover:bg-brand-50 disabled:opacity-60">
                   {label}
                 </button>
               ))}
             </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+              className="hidden"
+              onChange={insertUpload}
+            />
             <textarea
               ref={contentRef}
               className="h-96 w-full rounded-lg border p-3 font-mono text-sm"
-              placeholder="Write the page content here (HTML). Select text, then use the buttons above."
+              placeholder="Write the page content here (HTML). Click where you want a picture, then use Upload image."
               value={form.content}
               onChange={(e) => set('content', e.target.value)}
             />
@@ -294,9 +324,7 @@ export default function ContentManager({ type }) {
 
           <div className="space-y-2 rounded-2xl border bg-white p-4">
             <h3 className="font-bold">Featured image</h3>
-            <input className={input} placeholder="https://… or /images/photo.jpg" value={form.image}
-                   onChange={(e) => set('image', e.target.value)} />
-            {form.image && <img src={form.image} alt="" className="w-full rounded-lg" />}
+            <ImageField value={form.image} onChange={(v) => set('image', v)} />
           </div>
 
           <div className="space-y-2 rounded-2xl border bg-white p-4">

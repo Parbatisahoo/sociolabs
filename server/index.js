@@ -8,7 +8,7 @@ import leadRoutes from './routes/leads.js';
 import postRoutes from './routes/posts.js';
 import adminRoutes from './routes/admin.js';
 import contentRoutes from './routes/content.js';
-
+import uploadRoutes from './routes/uploads.js';
 const app = express();
 
 app.set('trust proxy', 1);
@@ -22,7 +22,7 @@ app.use('/api/leads', leadRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin/content', contentRoutes);
-
+app.use('/api/admin/uploads', uploadRoutes);
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ ok: false, message: 'Server error' });

@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { analyzeSeo } from '@/lib/seoAnalyzer';
+import ImageField from '@/components/admin/ImageField';
 
 const field = 'w-full rounded-lg border p-2 text-sm';
 const ICON = { pass: '✔', warn: '▲', fail: '✖' };
@@ -123,11 +124,12 @@ export default function SeoPanel({ form, set }) {
             <p className="text-xs text-gray-500">
               FAQ schema is added automatically when you fill in the FAQ box, and breadcrumb schema is always added.
             </p>
-            <label className="block text-sm font-semibold">
+            <div className="text-sm font-semibold">
               Social share image (leave empty to use the featured image)
-              <input className={field} placeholder="https://... or /images/share.jpg" value={form.ogImage}
-                     onChange={(e) => set('ogImage', e.target.value)} />
-            </label>
+              <div className="mt-1 font-normal">
+                <ImageField value={form.ogImage} onChange={(v) => set('ogImage', v)} />
+              </div>
+            </div>
           </>
         )}
       </div>
