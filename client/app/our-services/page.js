@@ -2,8 +2,13 @@ import Link from 'next/link';
 import { services } from '@/lib/data';
 import PageHero from '@/components/PageHero';
 import { CTA } from '@/components/Sections';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata = { title: 'Our Services - SocioLabs' };
+export const metadata = pageMeta(
+  'our-services',
+  'Digital Marketing Services | SocioLabs',
+  'Explore SocioLabs services: SEO, PPC, generative engine optimization, social media marketing, website design and Shopify development.'
+);
 
 export default function OurServices() {
   return (

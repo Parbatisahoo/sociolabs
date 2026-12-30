@@ -1,7 +1,12 @@
 import PageHero from '@/components/PageHero';
 import { site } from '@/lib/data';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata = { title: 'Digital Marketing Internship - SocioLabs' };
+export const metadata = pageMeta(
+  'digital-marketing-internship',
+  'Digital Marketing Internship | SocioLabs',
+  'Learn about the digital marketing internship at SocioLabs and apply through WhatsApp. Start building practical experience with our team.'
+);
 
 export default function Internship() {
   return (

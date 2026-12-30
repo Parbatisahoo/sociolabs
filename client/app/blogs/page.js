@@ -1,8 +1,13 @@
 import { getPosts } from '@/lib/api';
 import PostCard from '@/components/PostCard';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata = { title: 'Blogs - SocioLabs' };
+export const metadata = pageMeta(
+  'blogs',
+  'SEO, PPC & Digital Marketing Blog | SocioLabs',
+  'Practical ideas on SEO, PPC, social media and AI search from the SocioLabs team, to help your business attract better traffic and more leads.'
+);
 
 export default async function Blogs() {
   const posts = await getPosts('blog');

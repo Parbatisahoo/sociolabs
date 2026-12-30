@@ -1,8 +1,13 @@
 import { getPosts } from '@/lib/api';
 import CaseStudyGrid from '@/components/CaseStudyGrid';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata = { title: 'Case Study - SocioLabs' };
+export const metadata = pageMeta(
+  'case-study',
+  'Digital Marketing Case Studies | SocioLabs',
+  'See how SocioLabs approaches SEO, PPC, social media and website projects, with strategies built around traffic, leads and measurable results.'
+);
 
 export default async function CaseStudies() {
   const posts = await getPosts('case-study');

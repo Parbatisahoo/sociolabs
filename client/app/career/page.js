@@ -1,8 +1,13 @@
 import Link from 'next/link';
 import PageHero from '@/components/PageHero';
 import { site } from '@/lib/data';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata = { title: 'Careers - SocioLabs' };
+export const metadata = pageMeta(
+  'career',
+  'Digital Marketing Careers | SocioLabs',
+  'Build your digital marketing career with SocioLabs. Reach our HR team by phone or WhatsApp to ask about open roles and internship options.'
+);
 
 export default function Careers() {
   return (
