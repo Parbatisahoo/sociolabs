@@ -4,6 +4,7 @@ import { getPost } from '@/lib/api';
 import LeadForm from '@/components/LeadForm';
 import PageHero from '@/components/PageHero';
 import { CTA, Process } from '@/components/Sections';
+import { IS_STAGING } from '@/lib/site';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://thesociolabs.com';
 
@@ -90,8 +91,8 @@ export async function generateMetadata({ params }) {
   return {
     title,
     description,
-    alternates: { canonical: url },
-    robots: { index: !page.noindex, follow: !page.nofollow },
+    alternates: IS_STAGING ? undefined : { canonical: url },
+robots: { index: !IS_STAGING && !page.noindex, follow: !IS_STAGING && !page.nofollow },
     openGraph: {
       title, description, url, siteName: 'SocioLabs',
       type: isArticle ? 'article' : 'website',

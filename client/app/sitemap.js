@@ -1,16 +1,17 @@
 import { services } from '@/lib/data';
 import { getSitemapItems } from '@/lib/api';
-
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://thesociolabs.com';
+import { SITE_URL, IS_STAGING } from '@/lib/site';
 
 const staticPaths = [
   '', 'about-us', 'our-services', 'blogs', 'case-study', 'career',
   'contact-us', 'international-call', 'digital-marketing-internship', 'privacy-policy',
 ];
 
-const url = (slug) => (slug ? `${SITE}/${slug}/` : `${SITE}/`);
+const url = (slug) => (slug ? `${SITE_URL}/${slug}/` : `${SITE_URL}/`);
 
 export default async function sitemap() {
+  if (IS_STAGING) return [];
+
   const items = await getSitemapItems();
   const inDb = new Set(items.map((i) => i.slug));
 

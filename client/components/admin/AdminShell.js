@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { IS_STAGING } from '@/lib/site';
 
 const BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')
   .replace(/\/$/, '')
@@ -115,6 +116,11 @@ export default function AdminShell({ children }) {
 
         <div className="flex-1">
           <div className="flex items-center justify-end gap-5 border-b bg-white px-6 py-3 text-sm">
+            {IS_STAGING && (
+  <span className="mr-auto rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
+    Staging mode: hidden from search engines
+  </span>
+)}
             <a href="/" target="_blank" rel="noopener noreferrer" className="underline">View site</a>
             <button onClick={logout} className="underline">Log out</button>
           </div>
